@@ -376,6 +376,8 @@ services:
     image: caddy:2.11.7
     restart: unless-stopped
     logging: *default-logging
+    security_opt:
+      - no-new-privileges:true
     environment:
       # Controls what port the Caddy server binds to inside its container.
       BASEROW_CADDY_ADDRESSES: ${BASEROW_CADDY_ADDRESSES:-:80}
