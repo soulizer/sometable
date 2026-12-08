@@ -74,13 +74,63 @@ VERSION="$(grep '^BASEROW_VERSION=' .env 2>/dev/null | cut -d= -f2-)"
   (cd "$DEST" && sha256sum ./* 2>/dev/null | grep -v manifest.txt)
 } > "$DEST/manifest.txt"
 
+# Baserow's backup browser reads manifest.json, not manifest.txt. Emit both so
+# the backup is visible in Admin > Backups as well as usable by this script.
+python3 - "$DEST" "$VERSION" "$STORAGE_TYPE" <<'PY'
+import json
+import os
+import sys
+from datetime import datetime, timezone
+
+dest, version, storage_type = sys.argv[1:4]
+
+def size(name):
+    path = os.path.join(dest, name)
+    return os.path.getsize(path) if os.path.exists(path) else None
+
+database_bytes = size("database.dump")
+media_bytes = size("media.tar.gz")
+manifest = {
+    "id": os.path.basename(dest.rstrip("/")),
+    "created_at": datetime.now(timezone.utc).isoformat(),
+    "scope": "all",
+    "database": (
+        {"file": "database.dump", "bytes": database_bytes}
+        if database_bytes is not None
+        else None
+    ),
+    "media": (
+        {"file": "media.tar.gz", "bytes": media_bytes}
+        if media_bytes is not None
+        else None
+    ),
+    "object_storage": None,
+    "local": True,
+    "version": version,
+    "storage_type": storage_type,
+}
+object_manifest = os.path.join(dest, "object-storage-manifest.json")
+if os.path.exists(object_manifest):
+    with open(object_manifest) as f:
+        object_data = json.load(f)
+    manifest["object_storage"] = {
+        "count": object_data.get("count", 0),
+        "bytes": object_data.get("bytes", 0),
+    }
+with open(os.path.join(dest, "manifest.json"), "w") as f:
+    json.dump(manifest, f, ensure_ascii=False, indent=2)
+PY
+
 # --- retention ------------------------------------------------------------
 if [ -d "$BACKUP_ROOT" ]; then
+  OLD=()
   mapfile -t OLD < <(ls -1d "$BACKUP_ROOT"/*/ 2>/dev/null | sort -r | tail -n +$((KEEP + 1)))
-  for dir in "${OLD[@]}"; do
-    echo "[$(date -Is)] removing old backup $dir"
-    rm -rf "$dir"
-  done
+  if [ "${#OLD[@]}" -gt 0 ]; then
+    for dir in "${OLD[@]}"; do
+      echo "[$(date -Is)] removing old backup $dir"
+      rm -rf "$dir"
+    done
+  fi
 fi
 
 echo "[$(date -Is)] backup done: $DEST"

@@ -1777,6 +1777,15 @@ TOTP_ISSUER_NAME = os.getenv("BASEROW_TOTP_ISSUER_NAME", "Baserow")
 if bool(os.getenv("BASEROW_ENABLE_SECURE_PROXY_SSL_HEADER", False)):
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
+# All public traffic is terminated by nginx and redirected to HTTPS. Keep the
+# browser cookies HTTPS-only; the previous defaults were False and `check
+# --deploy` flagged both settings. The defaults stay true for production but can
+# be disabled for local HTTP testing through the environment.
+SESSION_COOKIE_SECURE = str_to_bool(
+    os.getenv("BASEROW_SESSION_COOKIE_SECURE", "true")
+)
+CSRF_COOKIE_SECURE = str_to_bool(os.getenv("BASEROW_CSRF_COOKIE_SECURE", "true"))
+
 DISABLE_ANONYMOUS_PUBLIC_VIEW_WS_CONNECTIONS = bool(
     os.getenv("DISABLE_ANONYMOUS_PUBLIC_VIEW_WS_CONNECTIONS", "")
 )

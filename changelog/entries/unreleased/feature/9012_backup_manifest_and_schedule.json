@@ -1,0 +1,9 @@
+{
+    "type": "bug",
+    "message": "Database backups now emit the manifest.json expected by the admin backup browser and are scheduled daily with a tested restore path.",
+    "issue_origin": "github",
+    "issue_number": 9012,
+    "domain": "core",
+    "bullet_points": [],
+    "created_at": "2026-12-08"
+}

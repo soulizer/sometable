@@ -1,0 +1,9 @@
+{
+    "type": "feature",
+    "message": "The assistant welcome video and illustration are loaded only when the panel is opened, keeping the main bundle smaller.",
+    "issue_origin": "github",
+    "issue_number": 9013,
+    "domain": "enterprise",
+    "bullet_points": [],
+    "created_at": "2026-12-08"
+}

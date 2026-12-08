@@ -2,13 +2,13 @@
   <div class="assistant__welcome">
     <div class="assistant__welcome-kuma">
       <video
-        :src="video"
+        :src="videoSrc"
         autoplay
         loop
         muted
         playsinline
         preload="auto"
-        :poster="image"
+        :poster="imageSrc"
         controlslist="nodownload nofullscreen noplaybackrate noremoteplayback"
         disablepictureinpicture
         oncontextmenu="return false"
@@ -16,7 +16,7 @@
         role="presentation"
         class="assistant__welcome-video"
       >
-        <img :src="image" />
+        <img :src="imageSrc" />
       </video>
     </div>
     <h2 class="assistant__welcome-title">
@@ -54,9 +54,6 @@
 </template>
 
 <script>
-import video from '@baserow_enterprise/assets/videos/kuma.mp4?url'
-import image from '@baserow_enterprise/assets/images/kuma.svg?url'
-
 export default {
   name: 'AssistantWelcomeMessage',
   emits: ['prompt'],
@@ -70,13 +67,34 @@ export default {
       default: () => ({}),
     },
   },
+  data() {
+    return {
+      // Keep the large Kuma video/SVG out of the main bundle. They are only
+      // needed when the assistant welcome panel is actually opened.
+      videoSrc: '',
+      imageSrc: '',
+    }
+  },
+  mounted() {
+    this.loadMedia()
+  },
+  methods: {
+    async loadMedia() {
+      try {
+        const [videoModule, imageModule] = await Promise.all([
+          import('@baserow_enterprise/assets/videos/kuma.mp4?url'),
+          import('@baserow_enterprise/assets/images/kuma.svg?url'),
+        ])
+        this.videoSrc = videoModule.default
+        this.imageSrc = imageModule.default
+      } catch {
+        // The welcome panel remains usable without the decorative media.
+        this.videoSrc = ''
+        this.imageSrc = ''
+      }
+    },
+  },
   computed: {
-    video() {
-      return video
-    },
-    image() {
-      return image
-    },
     suggestions() {
       let type = this.uiContext.applicationType || null
       if (this.uiContext.table) {
