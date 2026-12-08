@@ -525,9 +525,6 @@ services:
     stop_grace_period: 120s
     environment:
       <<: *backend-variables
-      # Exports/chat runs are low-volume here; one child keeps the idle RSS
-      # reasonable while the normal worker keeps concurrency 2.
-      BASEROW_AMOUNT_OF_WORKERS: "1"
     # The backend image's baked in healthcheck defaults to the django healthcheck
     # override it to the celery one here.
     healthcheck:
